@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hero Wars Guildmate Tracker — Server 554 Misty Oasis</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configure Tailwind with dark fantasy gold-and-slate design tokens
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            slatecard: '#111827',
+            slateelevated: '#182234',
+            gold: {
+              300: '#fde68a',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+          },
+          boxShadow: {
+            'gold-glow': '0 0 24px -4px rgba(245, 158, 11, 0.22)',
+            'danger-glow': '0 0 20px -4px rgba(244, 63, 94, 0.25)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle dark fantasy background & custom scrollbar styling */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.06) 0%, transparent 40%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .animate-pulse-soft {
+      animation: pulseSoft 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <!-- Main Application Shell -->
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Top Header & Reference Timezone Bar -->
+    <header class="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/90 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <!-- Brand / Guild Title -->
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400/25 via-amber-500/15 to-slate-800 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-gold-glow">
+              <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5.25-3 9.75-7 11-4-1.25-7-5.75-7-11V7l7-4z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+                  Hero Wars Guildmate Tracker
+                </h1>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                  Server 554 • Misty Oasis
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Theo dõi múi giờ nhận thưởng Arena (20:00), Guild War &amp; Clash of Worlds • Tránh đánh rụng nhau sát giờ chốt
+              </p>
+            </div>
+          </div>
+
+          <!-- Reference Timezone Selector, Live Clock & Add Member CTA -->
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <!-- Live Clock in Selected Reference Timezone -->
+            <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-xs sm:text-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-soft"></span>
+              <span class="text-slate-400">Giờ tham chiếu:</span>
+              <span id="live-clock" class="font-mono font-semibold text-amber-300">--:--:--</span>
+            </div>
+
+            <!-- Reference Timezone Dropdown -->
+            <div class="flex items-center gap-2">
+              <label for="reference-tz-select" class="sr-only">Múi giờ tham chiếu</label>
+              <select
+                id="reference-tz-select"
+                class="rounded-xl bg-slate-900 border border-amber-500/30 hover:border-amber-400/60 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs sm:text-sm font-medium text-slate-100 transition cursor-pointer"
+                title="Chọn múi giờ tham chiếu để quy đổi giờ nhận thưởng Arena"
+              ></select>
+            </div>
+
+            <!-- Add Member Button -->
+            <button
+              id="open-add-modal-btn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-semibold text-xs sm:text-sm shadow-gold-glow transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Thêm thành viên</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sensitive Window Warning Banner -->
+        <div class="mt-3.5 rounded-xl bg-gradient-to-r from-rose-950/60 via-amber-950/45 to-slate-900/80 border border-amber-500/30 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm">
+          <div class="flex items-start sm:items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-semibold shrink-0">
+              <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              </svg>
+              Khung giờ nhạy cảm
+            </span>
+            <p class="text-slate-200">
+              Mỗi thành viên chốt thưởng Arena lúc <strong class="text-amber-300">20:00 giờ địa phương</strong>.
+              Vùng nhạy cảm (<strong class="text-rose-300">±60 phút</strong> quanh 20:00, tức <strong class="text-amber-200">19:00 – 21:00</strong> giờ của họ) — hạn chế đánh nhau để tránh rớt hạng trước giờ nhận thưởng!
+            </p>
+          </div>
+          <div id="sensitive-ref-window" class="text-xs font-mono text-amber-300/90 shrink-0">
+            <!-- Populated dynamically with converted sensitive range -->
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- Feedback / Notification Toast Banner (replaces alert/confirm) -->
+      <div id="toast-container" class="hidden rounded-xl border px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 transition">
+        <div class="flex items-center gap-2.5">
+          <span id="toast-icon" class="shrink-0"></span>
+          <span id="toast-message"></span>
+        </div>
+        <button id="toast-close-btn" type="button" class="text-xs opacity-75 hover:opacity-100 cursor-pointer px-2 py-1 rounded-lg">
+          Đóng
+        </button>
+      </div>
+
+      <!-- 1. Top Summary Cards -->
+      <section aria-label="Tổng quan bang hội" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Total Guild Members -->
+        <div class="rounded-2xl bg-slate-900/85 border border-slate-800 hover:border-amber-500/35 p-4 sm:p-5 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tổng thành viên bang</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="stat-total-members" class="text-3xl font-extrabold text-white">0</span>
+            <span id="stat-filtered-note" class="text-xs text-slate-400">thành viên</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">
+            Đã đánh đủ: <span id="stat-both-done" class="text-emerald-400 font-semibold">0</span> người cả GW &amp; CoW
+          </p>
+        </div>
+
+        <!-- Sensitive Arena Payout Window (+/- 60 mins of 20:00) -->
+        <div class="rounded-2xl bg-slate-900/85 border border-rose-500/30 hover:border-rose-400/50 p-4 sm:p-5 transition shadow-danger-glow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-rose-300">Khung giờ nhạy cảm Arena</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="stat-sensitive-count" class="text-3xl font-extrabold text-rose-300">0</span>
+            <span class="text-xs text-rose-200/80">trong ±60 phút quanh 20:00</span>
+          </div>
+          <p id="stat-sensitive-names" class="mt-1.5 text-xs text-slate-300 truncate">
+            Không ai trong khung giờ nhạy cảm lúc này
+          </p>
+        </div>
+
+        <!-- GW Pending / Not Attacked -->
+        <div class="rounded-2xl bg-slate-900/85 border border-slate-800 hover:border-sky-500/35 p-4 sm:p-5 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">GW chưa đánh</span>
+            <span class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.5 17.5L3 6V3h3l11.5 11.5M13 7l4-4 4 4-4 4M9 17l-4 4-2-2 4-4" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="stat-gw-pending" class="text-3xl font-extrabold text-sky-300">0</span>
+            <span class="text-xs text-slate-400">Chưa đánh GW</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">
+            Đã đánh: <span id="stat-gw-done" class="text-emerald-400 font-semibold">0</span> • Vắng mặt: <span id="stat-gw-absent" class="text-slate-300 font-semibold">0</span>
+          </p>
+        </div>
+
+        <!-- CoW Pending / Not Attacked -->
+        <div class="rounded-2xl bg-slate-900/85 border border-slate-800 hover:border-purple-500/35 p-4 sm:p-5 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">CoW chưa đánh</span>
+            <span class="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="stat-cow-pending" class="text-3xl font-extrabold text-purple-300">0</span>
+            <span class="text-xs text-slate-400">Chưa đánh CoW</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">
+            Đã đánh: <span id="stat-cow-done" class="text-emerald-400 font-semibold">0</span> • Vắng mặt: <span id="stat-cow-absent" class="text-slate-300 font-semibold">0</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. Filter, Search & Batch Action Bar -->
+      <section aria-label="Bộ lọc và thao tác nhanh" class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Search by Name -->
+          <div class="lg:col-span-2 relative">
+            <label for="search-input" class="sr-only">Tìm kiếm theo tên thành viên</label>
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Tìm tên thành viên (vd: Babybus, ADI, Voodoolkis...)"
+              class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-amber-400 focus:outline-none pl-10 pr-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition"
+            />
+          </div>
+
+          <!-- Filter by Timezone -->
+          <div>
+            <label for="filter-tz" class="sr-only">Lọc theo múi giờ</label>
+            <select
+              id="filter-tz"
+              class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-amber-400 focus:outline-none px-3 py-2.5 text-sm text-slate-100 transition cursor-pointer"
+            >
+              <option value="ALL">Tất cả múi giờ</option>
+            </select>
+          </div>
+
+          <!-- Filter by GW Status -->
+          <div>
+            <label for="filter-gw" class="sr-only">Lọc trạng thái Guild War</label>
+            <select
+              id="filter-gw"
+              class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-amber-400 focus:outline-none px-3 py-2.5 text-sm text-slate-100 transition cursor-pointer"
+            >
+              <option value="ALL">Tất cả GW</option>
+              <option value="Chưa đánh">Chưa đánh GW</option>
+              <option value="Đã đánh">Đã đánh GW</option>
+              <option value="Vắng mặt">Vắng mặt GW</option>
+            </select>
+          </div>
+
+          <!-- Filter by CoW Status -->
+          <div>
+            <label for="filter-cow" class="sr-only">Lọc trạng thái Clash of Worlds</label>
+            <select
+              id="filter-cow"
+              class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-amber-400 focus:outline-none px-3 py-2.5 text-sm text-slate-100 transition cursor-pointer"
+            >
+              <option value="ALL">Tất cả CoW</option>
+              <option value="Chưa đánh">Chưa đánh CoW</option>
+              <option value="Đã đánh">Đã đánh CoW</option>
+              <option value="Vắng mặt">Vắng mặt CoW</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Second Row: Sensitive Arena Toggle + Reset / Restore Sample Buttons -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-1 border-t border-slate-800/80">
+          <!-- Sensitive Window Toggle -->
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              id="toggle-sensitive-btn"
+              type="button"
+              aria-pressed="false"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-950/80 border-slate-700 text-slate-300 hover:border-rose-400/50 hover:text-rose-200"
+            >
+              <span id="sensitive-dot" class="w-2.5 h-2.5 rounded-full bg-rose-400/60"></span>
+              <span>Chỉ hiện khung giờ nhạy cảm Arena</span>
+            </button>
+
+            <button
+              id="clear-filters-btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-amber-300 hover:bg-slate-800/70 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>Xóa bộ lọc</span>
+            </button>
+          </div>
+
+          <!-- Reset Daily GW/CoW & Restore Sample Data -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              id="reset-daily-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Reset trạng thái GW/CoW ngày mới</span>
+            </button>
+
+            <button
+              id="restore-sample-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/70 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+              <span>Khôi phục dữ liệu mẫu</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Member Roster: Responsive Desktop Table + Mobile Cards -->
+      <section aria-label="Danh sách thành viên bang" class="space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm sm:text-base font-bold text-slate-200 flex items-center gap-2">
+            <span>Bảng theo dõi thành viên</span>
+            <span id="visible-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-amber-300 border border-slate-700">
+              0
+            </span>
+          </h2>
+          <p class="text-xs text-slate-400 hidden sm:block">
+            Mẹo: Bấm trực tiếp vào nút trạng thái GW / CoW hoặc ô ghi chú để cập nhật nhanh.
+          </p>
+        </div>
+
+        <!-- Empty State (shown when filters return 0 results) -->
+        <div id="empty-state" class="hidden rounded-2xl bg-slate-900/80 border border-dashed border-slate-700 p-10 text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center text-amber-400">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-white">Không tìm thấy thành viên phù hợp</h3>
+          <p class="text-sm text-slate-400 max-w-md mx-auto">
+            Thử đổi từ khóa tìm kiếm, tắt bộ lọc khung giờ nhạy cảm hoặc thêm thành viên mới vào danh sách bang.
+          </p>
+          <button
+            id="empty-reset-btn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-sm font-semibold transition cursor-pointer"
+          >
+            Đặt lại tất cả bộ lọc
+          </button>
+        </div>
+
+        <!-- Desktop / Tablet Table View (md and up) -->
+        <div id="desktop-table-wrapper" class="hidden md:block rounded-2xl bg-slate-900/85 border border-slate-800 overflow-hidden shadow-xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <th class="py-3.5 px-4">Thành viên &amp; Hạng Arena</th>
+                  <th class="py-3.5 px-4">Múi giờ &amp; Chốt thưởng 20:00</th>
+                  <th class="py-3.5 px-4">Guild War (GW)</th>
+                  <th class="py-3.5 px-4">Clash of Worlds (CoW)</th>
+                  <th class="py-3.5 px-4">Ghi chú</th>
+                  <th class="py-3.5 px-4 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="member-table-body" class="divide-y divide-slate-800/80 text-sm">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile Card View (below md) -->
+        <div id="mobile-cards-container" class="grid grid-cols-1 gap-3.5 md:hidden">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Local Storage Transparency Footer -->
+    <footer class="border-t border-slate-800/90 bg-slate-950/75 mt-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>
+            Dữ liệu được lưu tự động cục bộ trong trình duyệt của bạn (<code class="text-amber-300/90">localStorage</code>) — không đồng bộ tự động sang thiết bị/người chơi khác.
+          </span>
+        </div>
+        <span class="text-slate-500">Hero Wars Guildmate Tracker • Vietnamese &amp; English Ready</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Member Modal -->
+  <div
+    id="member-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-amber-500/35 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-white">Thêm thành viên</h3>
+        <button
+          id="close-modal-btn"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+          aria-label="Đóng cửa sổ"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="member-form" class="p-5 space-y-4">
+        <input type="hidden" id="edit-member-id" />
+
+        <!-- Member Name & Arena Rank -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="sm:col-span-2">
+            <label for="input-name" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Tên thành viên <span class="text-rose-400">*</span>
+            </label>
+            <input
+              id="input-name"
+              type="text"
+              required
+              maxlength="40"
+              placeholder="Ví dụ: Babybus, xxxADIxxx..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500"
+            />
+          </div>
+
+          <div>
+            <label for="input-rank" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Hạng Arena (tùy chọn)
+            </label>
+            <input
+              id="input-rank"
+              type="text"
+              maxlength="20"
+              placeholder="Vd: #12, Top 25"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500"
+            />
+          </div>
+        </div>
+
+        <!-- Timezone Offset Selector -->
+        <div>
+          <label for="input-tz" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Múi giờ của thành viên (20:00 giờ địa phương = chốt thưởng Arena)
+          </label>
+          <select
+            id="input-tz"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white cursor-pointer"
+          ></select>
+        </div>
+
+        <!-- GW Status & CoW Status -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="input-gw" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Trạng thái Guild War (GW)
+            </label>
+            <select
+              id="input-gw"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white cursor-pointer"
+            >
+              <option value="Đã đánh">Đã đánh</option>
+              <option value="Chưa đánh">Chưa đánh</option>
+              <option value="Vắng mặt">Vắng mặt</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="input-cow" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Trạng thái Clash of Worlds (CoW)
+            </label>
+            <select
+              id="input-cow"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white cursor-pointer"
+            >
+              <option value="Đã đánh">Đã đánh</option>
+              <option value="Chưa đánh">Chưa đánh</option>
+              <option value="Vắng mặt">Vắng mặt</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="input-note" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Ghi chú
+          </label>
+          <input
+            id="input-note"
+            type="text"
+            maxlength="120"
+            placeholder="Ví dụ: Đánh trễ sau 18h, ưu tiên giữ top 10, bận việc..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500"
+          />
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button
+            id="cancel-modal-btn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-sm font-bold shadow-gold-glow transition cursor-pointer"
+          >
+            Lưu thành viên
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (replaces native confirm()) -->
+  <div
+    id="confirm-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-title"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="p-5 space-y-3">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+          </span>
+          <h3 id="confirm-title" class="text-base font-bold text-white">Xác nhận thao tác</h3>
+        </div>
+        <p id="confirm-message" class="text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end gap-2.5">
+        <button
+          id="confirm-cancel-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer"
+        >
+          Hủy bỏ
+        </button>
+        <button
+          id="confirm-ok-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition cursor-pointer"
+        >
+          Xác nhận
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Hero Wars Guildmate Tracker
+     * Self-contained application supporting timezone Arena payout conversion (+/- 60m sensitive window),
+     * Guild War & Clash of Worlds quick cycling, inline notes, filtering, and localStorage persistence.
+     */
+    (function () {
+      const STORAGE_KEY_MEMBERS = 'hw_guildmate_tracker_members_v1';
+      const STORAGE_KEY_REF_TZ = 'hw_guildmate_tracker_ref_tz_v1';
+      const STATUS_CYCLE = ['Đã đánh', 'Chưa đánh', 'Vắng mặt'];
+      const PAYOUT_LOCAL_MINUTES = 20 * 60; // 20:00 local Arena payout
+      const SENSITIVE_RADIUS_MINUTES = 60;  // +/- 60 minutes around 20:00 (19:00 - 21:00)
+
+      // Standard timezone catalog from UTC-12 to UTC+14
+      const TIMEZONE_OPTIONS = [
+        { offset: -12, label: 'UTC-12 (Baker Island)' },
+        { offset: -11, label: 'UTC-11 (American Samoa)' },
+        { offset: -10, label: 'UTC-10 (Hawaii)' },
+        { offset: -9, label: 'UTC-9 (Alaska)' },
+        { offset: -8, label: 'UTC-8 (Los Angeles / PST)' },
+        { offset: -7, label: 'UTC-7 (Denver / MST)' },
+        { offset: -6, label: 'UTC-6 (Chicago / CST)' },
+        { offset: -5, label: 'UTC-5 (New York / EST)' },
+        { offset: -4, label: 'UTC-4 (Atlantic / Santiago)' },
+        { offset: -3, label: 'UTC-3 (São Paulo / Buenos Aires)' },
+        { offset: -2, label: 'UTC-2 (Mid-Atlantic)' },
+        { offset: -1, label: 'UTC-1 (Azores)' },
+        { offset: 0, label: 'UTC+0 (London / GMT)' },
+        { offset: 1, label: 'UTC+1 (Berlin / Paris / CET)' },
+        { offset: 2, label: 'UTC+2 (Bucharest / Cairo)' },
+        { offset: 3, label: 'UTC+3 (Moscow / Istanbul)' },
+        { offset: 4, label: 'UTC+4 (Dubai)' },
+        { offset: 5, label: 'UTC+5 (Karachi)' },
+        { offset: 6, label: 'UTC+6 (Dhaka)' },
+        { offset: 7, label: 'UTC+7 (Việt Nam / Server Time / Bangkok)' },
+        { offset: 8, label: 'UTC+8 (Singapore / Perth / Taipei)' },
+        { offset: 9, label: 'UTC+9 (Tokyo / Seoul)' },
+        { offset: 10, label: 'UTC+10 (Sydney / AEST)' },
+        { offset: 11, label: 'UTC+11 (Solomon Islands)' },
+        { offset: 12, label: 'UTC+12 (Auckland / NZST)' },
+        { offset: 13, label: 'UTC+13 (Tonga)' },
+        { offset: 14, label: 'UTC+14 (Line Islands)' },
+      ];
+
+      // Realistic sample guildmates across multiple timezones for Server 554 Misty Oasis
+      const SAMPLE_MEMBERS = [
+        {
+          id: 'm-1',
+          name: 'Babybus',
+          rank: '#8',
+          timezone: 7,
+          gwStatus: 'Đã đánh',
+          cowStatus: 'Đã đánh',
+          note: 'Đánh sớm ngay sau reset ngày, chủ bang/điều phối',
+        },
+        {
+          id: 'm-2',
+          name: 'xxxADIxxx',
+          rank: '#5',
+          timezone: 1,
+          gwStatus: 'Đã đánh',
+          cowStatus: 'Chưa đánh',
+          note: 'Gợi ý vibe code tracker, chốt Arena 20:00 giờ CET',
+        },
+        {
+          id: 'm-3',
+          name: 'Pussy In Boots',
+          rank: '#14',
+          timezone: 7,
+          gwStatus: 'Đã đánh',
+          cowStatus: 'Đã đánh',
+          note: 'Nhớ đánh Arena trước 20:00 để nhận thưởng ngày',
+        },
+        {
+          id: 'm-4',
+          name: 'Voodoolkis',
+          rank: '#19',
+          timezone: -5,
+          gwStatus: 'Chưa đánh',
+          cowStatus: 'Chưa đánh',
+          note: 'Lệch múi giờ EST, cần nhắc lượt GW & CoW',
+        },
+        {
+          id: 'm-5',
+          name: 'MinhKhai_554',
+          rank: '#11',
+          timezone: 8,
+          gwStatus: 'Đã đánh',
+          cowStatus: 'Chưa đánh',
+          note: 'Chốt Arena sát giờ UTC+8, tránh đẩy top sát giờ',
+        },
+        {
+          id: 'm-6',
+          name: 'LunaMisty',
+          rank: '#23',
+          timezone: 0,
+          gwStatus: 'Vắng mặt',
+          cowStatus: 'Vắng mặt',
+          note: 'Xin nghỉ 2 ngày cuối năm, đã báo trước',
+        },
+      ];
+
+      // Application State
+      let members = [];
+      let referenceTimezone = 7; // Default UTC+7 Vietnam / Server time
+      let filters = {
+        search: '',
+        timezone: 'ALL',
+        gw: 'ALL',
+        cow: 'ALL',
+        sensitiveOnly: false,
+      };
+      let pendingConfirmCallback = null;
+      let toastTimeoutId = null;
+
+      // DOM References
+      const els = {
+        liveClock: document.getElementById('live-clock'),
+        refTzSelect: document.getElementById('reference-tz-select'),
+        sensitiveRefWindow: document.getElementById('sensitive-ref-window'),
+        openAddModalBtn: document.getElementById('open-add-modal-btn'),
+        toastContainer: document.getElementById('toast-container'),
+        toastIcon: document.getElementById('toast-icon'),
+        toastMessage: document.getElementById('toast-message'),
+        toastCloseBtn: document.getElementById('toast-close-btn'),
+        statTotalMembers: document.getElementById('stat-total-members'),
+        statFilteredNote: document.getElementById('stat-filtered-note'),
+        statBothDone: document.getElementById('stat-both-done'),
+        statSensitiveCount: document.getElementById('stat-sensitive-count'),
+        statSensitiveNames: document.getElementById('stat-sensitive-names'),
+        statGwPending: document.getElementById('stat-gw-pending'),
+        statGwDone: document.getElementById('stat-gw-done'),
+        statGwAbsent: document.getElementById('stat-gw-absent'),
+        statCowPending: document.getElementById('stat-cow-pending'),
+        statCowDone: document.getElementById('stat-cow-done'),
+        statCowAbsent: document.getElementById('stat-cow-absent'),
+        searchInput: document.getElementById('search-input'),
+        filterTz: document.getElementById('filter-tz'),
+        filterGw: document.getElementById('filter-gw'),
+        filterCow: document.getElementById('filter-cow'),
+        toggleSensitiveBtn: document.getElementById('toggle-sensitive-btn'),
+        sensitiveDot: document.getElementById('sensitive-dot'),
+        clearFiltersBtn: document.getElementById('clear-filters-btn'),
+        resetDailyBtn: document.getElementById('reset-daily-btn'),
+        restoreSampleBtn: document.getElementById('restore-sample-btn'),
+        visibleCountBadge: document.getElementById('visible-count-badge'),
+        emptyState: document.getElementById('empty-state'),
+        emptyResetBtn: document.getElementById('empty-reset-btn'),
+        desktopTableWrapper: document.getElementById('desktop-table-wrapper'),
+        memberTableBody: document.getElementById('member-table-body'),
+        mobileCardsContainer: document.getElementById('mobile-cards-container'),
+        memberModal: document.getElementById('member-modal'),
+        modalTitle: document.getElementById('modal-title'),
+        closeModalBtn: document.getElementById('close-modal-btn'),
+        cancelModalBtn: document.getElementById('cancel-modal-btn'),
+        memberForm: document.getElementById('member-form'),
+        editMemberId: document.getElementById('edit-member-id'),
+        inputName: document.getElementById('input-name'),
+        inputRank: document.getElementById('input-rank'),
+        inputTz: document.getElementById('input-tz'),
+        inputGw: document.getElementById('input-gw'),
+        inputCow: document.getElementById('input-cow'),
+        inputNote: document.getElementById('input-note'),
+        confirmModal: document.getElementById('confirm-modal'),
+        confirmTitle: document.getElementById('confirm-title'),
+        confirmMessage: document.getElementById('confirm-message'),
+        confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
+        confirmOkBtn: document.getElementById('confirm-ok-btn'),
+      };
+
+      // --- Utility & Timezone Conversion Helpers ---
+
+      function formatOffset(offset) {
+        const num = Number(offset);
+        return num >= 0 ? `UTC+${num}` : `UTC${num}`;
+      }
+
+      function getTimezoneLabel(offset) {
+        const found = TIMEZONE_OPTIONS.find((item) => item.offset === Number(offset));
+        return found ? found.label : formatOffset(offset);
+      }
+
+      function normalizeMinutesOfDay(mins) {
+        const day = 24 * 60;
+        return ((mins % day) + day) % day;
+      }
+
+      function formatMinutesToHHMM(mins) {
+        const norm = normalizeMinutesOfDay(mins);
+        const h = Math.floor(norm / 60);
+        const m = Math.floor(norm % 60);
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      /**
+       * Returns current minutes-of-day (0..1439) and formatted HH:MM:SS in a given UTC offset.
+       */
+      function getCurrentTimeInOffset(offsetHours) {
+        const now = new Date();
+        const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+        const targetDate = new Date(utcMs + Number(offsetHours) * 3600000);
+        const hours = targetDate.getHours();
+        const minutes = targetDate.getMinutes();
+        const seconds = targetDate.getSeconds();
+        return {
+          minutesOfDay: hours * 60 + minutes + seconds / 60,
+          hms: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
+          hm: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`,
+        };
+      }
+
+      /**
+       * Converts a member's 20:00 local Arena payout time into the selected reference timezone.
+       * Example: Member in UTC+1 has 20:00 local -> 19:00 UTC -> 02:00 (+1d) in UTC+7.
+       */
+      function convertLocalPayoutToReference(memberTzOffset, refTzOffset) {
+        const diffMinutes = (Number(refTzOffset) - Number(memberTzOffset)) * 60;
+        const rawConverted = PAYOUT_LOCAL_MINUTES + diffMinutes;
+        const convertedNormalized = normalizeMinutesOfDay(rawConverted);
+        let dayDeltaText = '';
+        if (rawConverted >= 24 * 60) {
+          dayDeltaText = ' (+1 ngày)';
+        } else if (rawConverted < 0) {
+          dayDeltaText = ' (-1 ngày)';
+        }
+        return {
+          timeStr: formatMinutesToHHMM(convertedNormalized),
+          dayDeltaText,
+        };
+      }
+
+      /**
+       * Computes shortest circular distance in minutes between current time in member's timezone
+       * and member's 20:00 local Arena payout.
+       * Positive = payout is ahead; Negative = payout already passed earlier today.
+       */
+      function getArenaPayoutState(memberTzOffset) {
+        const current = getCurrentTimeInOffset(memberTzOffset).minutesOfDay;
+        let delta = PAYOUT_LOCAL_MINUTES - current;
+        // Wrap delta into [-720, 720] range to find nearest 20:00 occurrence
+        if (delta > 720) delta -= 1440;
+        if (delta < -720) delta += 1440;
+
+        const absDelta = Math.abs(delta);
+        const isSensitive = absDelta <= SENSITIVE_RADIUS_MINUTES;
+
+        if (isSensitive) {
+          const minsRounded = Math.round(absDelta);
+          const timingDetail = delta >= 0 ? `còn ${minsRounded}p` : `cách ${minsRounded}p`;
+          return {
+            code: 'SENSITIVE',
+            isSensitive: true,
+            label: `Sắp chốt / Nhạy cảm (${timingDetail})`,
+            badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-400/45',
+          };
+        }
+
+        if (delta < 0) {
+          const hoursAgo = Math.max(1, Math.round(absDelta / 60));
+          return {
+            code: 'PASSED',
+            isSensitive: false,
+            label: `Đã qua giờ chốt (~${hoursAgo}h trước)`,
+            badgeClass: 'bg-slate-800/90 text-slate-300 border-slate-600/70',
+          };
+        }
+
+        const hoursAhead = (delta / 60).toFixed(1).replace(/\.0$/, '');
+        return {
+          code: 'FAR',
+          isSensitive: false,
+          label: `Còn xa giờ chốt (~${hoursAhead}h nữa)`,
+          badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
+        };
+      }
+
+      // --- Storage & State Persistence ---
+
+      function loadFromStorage() {
+        try {
+          const savedTz = localStorage.getItem(STORAGE_KEY_REF_TZ);
+          if (savedTz !== null && !Number.isNaN(Number(savedTz))) {
+            referenceTimezone = Number(savedTz);
+          }
+
+          const rawMembers = localStorage.getItem(STORAGE_KEY_MEMBERS);
+          if (rawMembers) {
+            const parsed = JSON.parse(rawMembers);
+            if (Array.isArray(parsed)) {
+              members = parsed;
+              return;
+            }
+          }
+          members = cloneSampleMembers();
+          saveMembersToStorage();
+        } catch (err) {
+          console.error('Lỗi khi đọc dữ liệu từ localStorage:', err);
+          members = cloneSampleMembers();
+        }
+      }
+
+      function saveMembersToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
+        } catch (err) {
+          console.error('Lỗi khi lưu thành viên vào localStorage:', err);
+          showToast('Không thể lưu dữ liệu vào trình duyệt (bộ nhớ đầy hoặc bị chặn).', 'error');
+        }
+      }
+
+      function saveRefTzToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY_REF_TZ, String(referenceTimezone));
+        } catch (err) {
+          console.error('Lỗi khi lưu múi giờ tham chiếu:', err);
+        }
+      }
+
+      function cloneSampleMembers() {
+        return SAMPLE_MEMBERS.map((m) => ({ ...m }));
+      }
+
+      // --- Toast Notification (Non-blocking UI Feedback) ---
+
+      function showToast(message, type = 'info') {
+        if (toastTimeoutId) {
+          clearTimeout(toastTimeoutId);
+        }
+
+        const styles = {
+          success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+          warning: 'bg-amber-950/90 border-amber-500/40 text-amber-200',
+          error: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
+          info: 'bg-slate-900/95 border-amber-500/35 text-slate-100',
+        };
+
+        els.toastContainer.className = `rounded-xl border px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 transition ${styles[type] || styles.info}`;
+        els.toastMessage.textContent = message;
+        els.toastIcon.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full ${
+          type === 'error' ? 'bg-rose-400' : type === 'success' ? 'bg-emerald-400' : 'bg-amber-400'
+        }"></span>`;
+        els.toastContainer.classList.remove('hidden');
+
+        toastTimeoutId = setTimeout(() => {
+          els.toastContainer.classList.add('hidden');
+        }, 4200);
+      }
+
+      // --- Custom Confirmation Modal ---
+
+      function openConfirmModal(title, message, onConfirm) {
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        pendingConfirmCallback = onConfirm;
+        els.confirmModal.classList.remove('hidden');
+        els.confirmModal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        pendingConfirmCallback = null;
+        els.confirmModal.classList.add('hidden');
+        els.confirmModal.classList.remove('flex');
+      }
+
+      // --- Add / Edit Member Modal ---
+
+      function openMemberModal(memberToEdit = null) {
+        els.memberForm.reset();
+        if (memberToEdit) {
+          els.modalTitle.textContent = `Chỉnh sửa thành viên • ${memberToEdit.name}`;
+          els.editMemberId.value = memberToEdit.id;
+          els.inputName.value = memberToEdit.name;
+          els.inputRank.value = memberToEdit.rank || '';
+          els.inputTz.value = String(memberToEdit.timezone);
+          els.inputGw.value = memberToEdit.gwStatus;
+          els.inputCow.value = memberToEdit.cowStatus;
+          els.inputNote.value = memberToEdit.note || '';
+        } else {
+          els.modalTitle.textContent = 'Thêm thành viên mới';
+          els.editMemberId.value = '';
+          els.inputTz.value = String(referenceTimezone);
+          els.inputGw.value = 'Chưa đánh';
+          els.inputCow.value = 'Chưa đánh';
+        }
+        els.memberModal.classList.remove('hidden');
+        els.memberModal.classList.add('flex');
+        setTimeout(() => els.inputName.focus(), 40);
+      }
+
+      function closeMemberModal() {
+        els.memberModal.classList.add('hidden');
+        els.memberModal.classList.remove('flex');
+      }
+
+      // --- Dropdown Initialization ---
+
+      function populateTimezoneDropdowns() {
+        const optionsHtml = TIMEZONE_OPTIONS.map(
+          (tz) => `<option value="${tz.offset}">${escapeHtml(tz.label)}</option>`
+        ).join('');
+
+        els.refTzSelect.innerHTML = optionsHtml;
+        els.refTzSelect.value = String(referenceTimezone);
+
+        els.inputTz.innerHTML = optionsHtml;
+        els.inputTz.value = String(referenceTimezone);
+
+        rebuildTimezoneFilterOptions();
+      }
+
+      function rebuildTimezoneFilterOptions() {
+        const currentFilterVal = filters.timezone;
+        const uniqueOffsets = Array.from(
+          new Set([referenceTimezone, ...members.map((m) => Number(m.timezone))])
+        ).sort((a, b) => a - b);
+
+        let html = '<option value="ALL">Tất cả múi giờ</option>';
+        uniqueOffsets.forEach((off) => {
+          html += `<option value="${off}">${escapeHtml(getTimezoneLabel(off))}</option>`;
+        });
+
+        els.filterTz.innerHTML = html;
+        if (currentFilterVal !== 'ALL' && uniqueOffsets.includes(Number(currentFilterVal))) {
+          els.filterTz.value = String(currentFilterVal);
+        } else {
+          filters.timezone = 'ALL';
+          els.filterTz.value = 'ALL';
+        }
+      }
+
+      // --- Filtering & Summary Statistics ---
+
+      function getFilteredMembers() {
+        const q = filters.search.trim().toLowerCase();
+
+        return members.filter((m) => {
+          const matchesSearch =
+            !q ||
+            m.name.toLowerCase().includes(q) ||
+            (m.note && m.note.toLowerCase().includes(q)) ||
+            (m.rank && m.rank.toLowerCase().includes(q));
+
+          const matchesTz = filters.timezone === 'ALL' || Number(m.timezone) === Number(filters.timezone);
+          const matchesGw = filters.gw === 'ALL' || m.gwStatus === filters.gw;
+          const matchesCow = filters.cow === 'ALL' || m.cowStatus === filters.cow;
+
+          const payoutState = getArenaPayoutState(m.timezone);
+          const matchesSensitive = !filters.sensitiveOnly || payoutState.isSensitive;
+
+          return matchesSearch && matchesTz && matchesGw && matchesCow && matchesSensitive;
+        });
+      }
+
+      function renderSummaryCards(filteredList) {
+        const total = members.length;
+        const bothDone = members.filter((m) => m.gwStatus === 'Đã đánh' && m.cowStatus === 'Đã đánh').length;
+
+        const sensitiveMembers = members.filter((m) => getArenaPayoutState(m.timezone).isSensitive);
+        const gwPending = members.filter((m) => m.gwStatus === 'Chưa đánh').length;
+        const gwDone = members.filter((m) => m.gwStatus === 'Đã đánh').length;
+        const gwAbsent = members.filter((m) => m.gwStatus === 'Vắng mặt').length;
+
+        const cowPending = members.filter((m) => m.cowStatus === 'Chưa đánh').length;
+        const cowDone = members.filter((m) => m.cowStatus === 'Đã đánh').length;
+        const cowAbsent = members.filter((m) => m.cowStatus === 'Vắng mặt').length;
+
+        els.statTotalMembers.textContent = String(total);
+        els.statFilteredNote.textContent =
+          filteredList.length === total
+            ? 'thành viên trong bang'
+            : `đang hiển thị ${filteredList.length}/${total}`;
+        els.statBothDone.textContent = String(bothDone);
+
+        els.statSensitiveCount.textContent = String(sensitiveMembers.length);
+        if (sensitiveMembers.length > 0) {
+          els.statSensitiveNames.textContent = `Cảnh báo: ${sensitiveMembers.map((m) => m.name).join(', ')}`;
+        } else {
+          els.statSensitiveNames.textContent = 'Không ai nằm trong khung ±60p quanh 20:00 lúc này';
+        }
+
+        els.statGwPending.textContent = String(gwPending);
+        els.statGwDone.textContent = String(gwDone);
+        els.statGwAbsent.textContent = String(gwAbsent);
+
+        els.statCowPending.textContent = String(cowPending);
+        els.statCowDone.textContent = String(cowDone);
+        els.statCowAbsent.textContent = String(cowAbsent);
+
+        // Update converted sensitive window helper in header
+        const startConv = convertLocalPayoutToReference(referenceTimezone, referenceTimezone);
+        const sensStart = normalizeMinutesOfDay(PAYOUT_LOCAL_MINUTES - SENSITIVE_RADIUS_MINUTES);
+        const sensEnd = normalizeMinutesOfDay(PAYOUT_LOCAL_MINUTES + SENSITIVE_RADIUS_MINUTES);
+        els.sensitiveRefWindow.textContent = `Giờ chốt 20:00 (${formatOffset(referenceTimezone)}): ${startConv.timeStr} • Nhạy cảm ±60p: ${formatMinutesToHHMM(sensStart)}–${formatMinutesToHHMM(sensEnd)}`;
+      }
+
+      // --- Status Pill Styling ---
+
+      function getActivityBadgeClasses(status) {
+        if (status === 'Đã đánh') {
+          return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/25';
+        }
+        if (status === 'Chưa đánh') {
+          return 'bg-amber-500/15 text-amber-300 border-amber-400/40 hover:bg-amber-500/25';
+        }
+        return 'bg-slate-700/40 text-slate-300 border-slate-500/50 hover:bg-slate-700/60';
+      }
+
+      function getActivityDotClass(status) {
+        if (status === 'Đã đánh') return 'bg-emerald-400';
+        if (status === 'Chưa đánh') return 'bg-amber-400';
+        return 'bg-slate-400';
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // --- Rendering Table & Mobile Cards ---
+
+      function renderMembers() {
+        const filtered = getFilteredMembers();
+        renderSummaryCards(filtered);
+        els.visibleCountBadge.textContent = String(filtered.length);
+
+        if (filtered.length === 0) {
+          els.emptyState.classList.remove('hidden');
+          els.desktopTableWrapper.classList.add('hidden');
+          els.mobileCardsContainer.innerHTML = '';
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+        els.desktopTableWrapper.classList.remove('hidden');
+
+        els.memberTableBody.innerHTML = filtered
+          .map((m) => {
+            const payoutState = getArenaPayoutState(m.timezone);
+            const converted = convertLocalPayoutToReference(m.timezone, referenceTimezone);
+            const rowHighlight = payoutState.isSensitive ? 'bg-rose-950/20' : 'hover:bg-slate-800/45';
+
+            return `
+              <tr class="${rowHighlight} transition">
+                <!-- Member Name & Rank -->
+                <td class="py-3.5 px-4 align-top">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-white">${escapeHtml(m.name)}</span>
+                    ${
+                      m.rank
+                        ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">${escapeHtml(m.rank)}</span>`
+                        : `<span class="text-xs text-slate-500">Chưa đặt hạng</span>`
+                    }
+                  </div>
+                  <div class="text-xs text-slate-400 mt-1">${escapeHtml(getTimezoneLabel(m.timezone))}</div>
+                </td>
+
+                <!-- Timezone, Local 20:00, Converted Time & Live Status -->
+                <td class="py-3.5 px-4 align-top space-y-1.5">
+                  <div class="text-xs text-slate-200 font-mono">
+                    Địa phương: <strong class="text-amber-300">20:00</strong> (${escapeHtml(formatOffset(m.timezone))})
+                    <span class="text-slate-500">→</span>
+                    <strong class="text-sky-300">${escapeHtml(converted.timeStr)}</strong> <span class="text-slate-400">(${escapeHtml(formatOffset(referenceTimezone))}${escapeHtml(converted.dayDeltaText)})</span>
+                  </div>
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${payoutState.badgeClass}">
+                      ${payoutState.isSensitive ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>' : ''}
+                      ${escapeHtml(payoutState.label)}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- GW Quick Cycle -->
+                <td class="py-3.5 px-4 align-top">
+                  <button
+                    type="button"
+                    data-action="cycle-gw"
+                    data-id="${escapeHtml(m.id)}"
+                    title="Bấm để đổi nhanh trạng thái Guild War"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${getActivityBadgeClasses(m.gwStatus)}"
+                  >
+                    <span class="w-2 h-2 rounded-full ${getActivityDotClass(m.gwStatus)}"></span>
+                    <span>GW: ${escapeHtml(m.gwStatus)}</span>
+                  </button>
+                </td>
+
+                <!-- CoW Quick Cycle -->
+                <td class="py-3.5 px-4 align-top">
+                  <button
+                    type="button"
+                    data-action="cycle-cow"
+                    data-id="${escapeHtml(m.id)}"
+                    title="Bấm để đổi nhanh trạng thái Clash of Worlds"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${getActivityBadgeClasses(m.cowStatus)}"
+                  >
+                    <span class="w-2 h-2 rounded-full ${getActivityDotClass(m.cowStatus)}"></span>
+                    <span>CoW: ${escapeHtml(m.cowStatus)}</span>
+                  </button>
+                </td>
+
+                <!-- Inline Editable Note -->
+                <td class="py-3.5 px-4 align-top min-w-[180px]">
+                  <input
+                    type="text"
+                    data-action="inline-note"
+                    data-id="${escapeHtml(m.id)}"
+                    value="${escapeHtml(m.note || '')}"
+                    placeholder="Thêm ghi chú..."
+                    aria-label="Ghi chú cho ${escapeHtml(m.name)}"
+                    class="w-full rounded-lg bg-slate-950/75 border border-slate-800 hover:border-slate-700 focus:border-amber-400 focus:outline-none px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 transition"
+                  />
+                </td>
+
+                <!-- Edit & Delete Actions -->
+                <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-action="edit"
+                      data-id="${escapeHtml(m.id)}"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400/50 text-xs font-medium text-slate-200 hover:text-amber-300 transition cursor-pointer"
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      data-action="delete"
+                      data-id="${escapeHtml(m.id)}"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-400/50 text-xs font-medium text-slate-300 hover:text-rose-300 transition cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        els.mobileCardsContainer.innerHTML = filtered
+          .map((m) => {
+            const payoutState = getArenaPayoutState(m.timezone);
+            const converted = convertLocalPayoutToReference(m.timezone, referenceTimezone);
+            const cardBorder = payoutState.isSensitive ? 'border-rose-500/45 bg-rose-950/15' : 'border-slate-800 bg-slate-900/90';
+
+            return `
+              <article class="rounded-2xl border ${cardBorder} p-4 space-y-3.5 shadow-lg">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="font-bold text-base text-white">${escapeHtml(m.name)}</h3>
+                      ${
+                        m.rank
+                          ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">${escapeHtml(m.rank)}</span>`
+                          : ''
+                      }
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(getTimezoneLabel(m.timezone))}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      data-action="edit"
+                      data-id="${escapeHtml(m.id)}"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 cursor-pointer"
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      data-action="delete"
+                      data-id="${escapeHtml(m.id)}"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs font-medium text-rose-300 cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Arena Payout & Converted Time -->
+                <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-mono">
+                    <span class="text-slate-300">Chốt 20:00 (${escapeHtml(formatOffset(m.timezone))})</span>
+                    <span class="font-semibold text-sky-300">→ ${escapeHtml(converted.timeStr)} (${escapeHtml(formatOffset(referenceTimezone))}${escapeHtml(converted.dayDeltaText)})</span>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${payoutState.badgeClass}">
+                    ${escapeHtml(payoutState.label)}
+                  </span>
+                </div>
+
+                <!-- Quick Cycle Buttons for GW & CoW -->
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    data-action="cycle-gw"
+                    data-id="${escapeHtml(m.id)}"
+                    class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${getActivityBadgeClasses(m.gwStatus)}"
+                  >
+                    <span class="w-2 h-2 rounded-full ${getActivityDotClass(m.gwStatus)}"></span>
+                    <span>GW: ${escapeHtml(m.gwStatus)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="cycle-cow"
+                    data-id="${escapeHtml(m.id)}"
+                    class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${getActivityBadgeClasses(m.cowStatus)}"
+                  >
+                    <span class="w-2 h-2 rounded-full ${getActivityDotClass(m.cowStatus)}"></span>
+                    <span>CoW: ${escapeHtml(m.cowStatus)}</span>
+                  </button>
+                </div>
+
+                <!-- Inline Editable Note -->
+                <div>
+                  <input
+                    type="text"
+                    data-action="inline-note"
+                    data-id="${escapeHtml(m.id)}"
+                    value="${escapeHtml(m.note || '')}"
+                    placeholder="Ghi chú cho thành viên..."
+                    aria-label="Ghi chú cho ${escapeHtml(m.name)}"
+                    class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
+                  />
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      // --- Mutators & Event Handlers ---
+
+      function cycleStatus(currentStatus) {
+        const idx = STATUS_CYCLE.indexOf(currentStatus);
+        return STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+      }
+
+      function handleListAction(event) {
+        const target = event.target.closest('[data-action]');
+        if (!target) return;
+
+        const action = target.getAttribute('data-action');
+        const id = target.getAttribute('data-id');
+        const member = members.find((item) => item.id === id);
+        if (!member) return;
+
+        if (action === 'cycle-gw') {
+          member.gwStatus = cycleStatus(member.gwStatus);
+          saveMembersToStorage();
+          renderMembers();
+          showToast(`${member.name} • GW đổi thành "${member.gwStatus}".`, 'info');
+        } else if (action === 'cycle-cow') {
+          member.cowStatus = cycleStatus(member.cowStatus);
+          saveMembersToStorage();
+          renderMembers();
+          showToast(`${member.name} • CoW đổi thành "${member.cowStatus}".`, 'info');
+        } else if (action === 'edit') {
+          openMemberModal(member);
+        } else if (action === 'delete') {
+          openConfirmModal(
+            'Xóa thành viên khỏi bang?',
+            `Bạn có chắc muốn xóa "${member.name}" khỏi danh sách theo dõi không?`,
+            () => {
+              members = members.filter((item) => item.id !== id);
+              saveMembersToStorage();
+              rebuildTimezoneFilterOptions();
+              renderMembers();
+              showToast(`Đã xóa "${member.name}".`, 'warning');
+            }
+          );
+        }
+      }
+
+      function handleInlineNoteChange(event) {
+        const target = event.target;
+        if (!target || target.getAttribute('data-action') !== 'inline-note') return;
+
+        const id = target.getAttribute('data-id');
+        const member = members.find((item) => item.id === id);
+        if (!member) return;
+
+        const updatedNote = target.value;
+        if (member.note !== updatedNote) {
+          member.note = updatedNote;
+          saveMembersToStorage();
+          renderSummaryCards(getFilteredMembers());
+        }
+      }
+
+      function handleFormSubmit(event) {
+        event.preventDefault();
+        const name = els.inputName.value.trim();
+        if (!name) {
+          showToast('Vui lòng nhập tên thành viên.', 'error');
+          els.inputName.focus();
+          return;
+        }
+
+        const rank = els.inputRank.value.trim();
+        const timezone = Number(els.inputTz.value);
+        const gwStatus = els.inputGw.value;
+        const cowStatus = els.inputCow.value;
+        const note = els.inputNote.value.trim();
+        const existingId = els.editMemberId.value;
+
+        if (existingId) {
+          const idx = members.findIndex((m) => m.id === existingId);
+          if (idx !== -1) {
+            members[idx] = {
+              ...members[idx],
+              name,
+              rank,
+              timezone,
+              gwStatus,
+              cowStatus,
+              note,
+            };
+            showToast(`Đã cập nhật thông tin cho "${name}".`, 'success');
+          }
+        } else {
+          const newMember = {
+            id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name,
+            rank,
+            timezone,
+            gwStatus,
+            cowStatus,
+            note,
+          };
+          members.unshift(newMember);
+          showToast(`Đã thêm "${name}" vào danh sách theo dõi.`, 'success');
+        }
+
+        saveMembersToStorage();
+        rebuildTimezoneFilterOptions();
+        renderMembers();
+        closeMemberModal();
+      }
+
+      function resetFilters() {
+        filters = {
+          search: '',
+          timezone: 'ALL',
+          gw: 'ALL',
+          cow: 'ALL',
+          sensitiveOnly: false,
+        };
+        els.searchInput.value = '';
+        els.filterTz.value = 'ALL';
+        els.filterGw.value = 'ALL';
+        els.filterCow.value = 'ALL';
+        updateSensitiveToggleUI();
+        renderMembers();
+      }
+
+      function updateSensitiveToggleUI() {
+        els.toggleSensitiveBtn.setAttribute('aria-pressed', String(filters.sensitiveOnly));
+        if (filters.sensitiveOnly) {
+          els.toggleSensitiveBtn.className =
+            'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-rose-500/20 border-rose-400 text-rose-200 shadow-danger-glow';
+          els.sensitiveDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping';
+        } else {
+          els.toggleSensitiveBtn.className =
+            'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-950/80 border-slate-700 text-slate-300 hover:border-rose-400/50 hover:text-rose-200';
+          els.sensitiveDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400/60';
+        }
+      }
+
+      function updateLiveClock() {
+        const nowInfo = getCurrentTimeInOffset(referenceTimezone);
+        els.liveClock.textContent = `${nowInfo.hms} (${formatOffset(referenceTimezone)})`;
+      }
+
+      function attachEvents() {
+        // Reference timezone change
+        els.refTzSelect.addEventListener('change', (e) => {
+          referenceTimezone = Number(e.target.value);
+          saveRefTzToStorage();
+          updateLiveClock();
+          renderMembers();
+          showToast(`Đã chuyển múi giờ tham chiếu sang ${formatOffset(referenceTimezone)}.`, 'info');
+        });
+
+        // Toast dismiss
+        els.toastCloseBtn.addEventListener('click', () => {
+          els.toastContainer.classList.add('hidden');
+        });
+
+        // Filters & Search
+        els.searchInput.addEventListener('input', (e) => {
+          filters.search = e.target.value;
+          renderMembers();
+        });
+
+        els.filterTz.addEventListener('change', (e) => {
+          filters.timezone = e.target.value;
+          renderMembers();
+        });
+
+        els.filterGw.addEventListener('change', (e) => {
+          filters.gw = e.target.value;
+          renderMembers();
+        });
+
+        els.filterCow.addEventListener('change', (e) => {
+          filters.cow = e.target.value;
+          renderMembers();
+        });
+
+        els.toggleSensitiveBtn.addEventListener('click', () => {
+          filters.sensitiveOnly = !filters.sensitiveOnly;
+          updateSensitiveToggleUI();
+          renderMembers();
+        });
+
+        els.clearFiltersBtn.addEventListener('click', resetFilters);
+        els.emptyResetBtn.addEventListener('click', resetFilters);
+
+        // Reset Daily GW/CoW with confirmation modal
+        els.resetDailyBtn.addEventListener('click', () => {
+          openConfirmModal(
+            'Reset trạng thái GW/CoW ngày mới?',
+            'Tất cả thành viên (trừ người đang đánh dấu "Vắng mặt") sẽ chuyển về trạng thái "Chưa đánh" cho ngày mới. Bạn có muốn tiếp tục?',
+            () => {
+              members = members.map((m) => ({
+                ...m,
+                gwStatus: m.gwStatus === 'Vắng mặt' ? 'Vắng mặt' : 'Chưa đánh',
+                cowStatus: m.cowStatus === 'Vắng mặt' ? 'Vắng mặt' : 'Chưa đánh',
+              }));
+              saveMembersToStorage();
+              renderMembers();
+              showToast('Đã reset trạng thái GW & CoW cho ngày mới.', 'success');
+            }
+          );
+        });
+
+        // Restore Sample Data with confirmation modal
+        els.restoreSampleBtn.addEventListener('click', () => {
+          openConfirmModal(
+            'Khôi phục dữ liệu mẫu?',
+            'Danh sách thành viên hiện tại sẽ được thay thế bằng bộ dữ liệu mẫu Server 554 Misty Oasis. Hành động này sẽ ghi đè dữ liệu đang lưu trên trình duyệt.',
+            () => {
+              members = cloneSampleMembers();
+              saveMembersToStorage();
+              rebuildTimezoneFilterOptions();
+              resetFilters();
+              showToast('Đã khôi phục dữ liệu thành viên mẫu.', 'success');
+            }
+          );
+        });
+
+        // Add / Edit Modal controls
+        els.openAddModalBtn.addEventListener('click', () => openMemberModal(null));
+        els.closeModalBtn.addEventListener('click', closeMemberModal);
+        els.cancelModalBtn.addEventListener('click', closeMemberModal);
+        els.memberForm.addEventListener('submit', handleFormSubmit);
+
+        els.memberModal.addEventListener('click', (e) => {
+          if (e.target === els.memberModal) closeMemberModal();
+        });
+
+        // Confirm Modal controls
+        els.confirmCancelBtn.addEventListener('click', closeConfirmModal);
+        els.confirmModal.addEventListener('click', (e) => {
+          if (e.target === els.confirmModal) closeConfirmModal();
+        });
+        els.confirmOkBtn.addEventListener('click', () => {
+          const fn = pendingConfirmCallback;
+          closeConfirmModal();
+          if (typeof fn === 'function') fn();
+        });
+
+        // Escape key closes open modals
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!els.confirmModal.classList.contains('hidden')) {
+              closeConfirmModal();
+            } else if (!els.memberModal.classList.contains('hidden')) {
+              closeMemberModal();
+            }
+          }
+        });
+
+        // Delegated actions on table & mobile cards
+        els.memberTableBody.addEventListener('click', handleListAction);
+        els.mobileCardsContainer.addEventListener('click', handleListAction);
+        els.memberTableBody.addEventListener('change', handleInlineNoteChange);
+        els.mobileCardsContainer.addEventListener('change', handleInlineNoteChange);
+      }
+
+      // Initialize app
+      function init() {
+        loadFromStorage();
+        populateTimezoneDropdowns();
+        attachEvents();
+        updateLiveClock();
+        renderMembers();
+
+        // Update clock every second and refresh payout proximity labels every 30 seconds
+        setInterval(updateLiveClock, 1000);
+        setInterval(() => renderMembers(), 30000);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
